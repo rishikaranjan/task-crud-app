@@ -1,11 +1,11 @@
 package com.example.backend.controller;
 
-import com.example.backend.model.Todo;
+import com.example.backend.dto.TodoRequestDto;
+import com.example.backend.dto.TodoResponseDto;
 import com.example.backend.service.TodoService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -19,18 +19,23 @@ public class TodoController {
     }
 
     @GetMapping
-    public List<Todo> getAllTasks() {
+    public List<TodoResponseDto> getAllTasks() {
         return todoService.getAllTasks();
     }
 
     @PostMapping
-    public Todo addTask(@RequestBody Todo todo) {
-        return todoService.addTask(todo);
+    public TodoResponseDto addTask(@RequestBody TodoRequestDto todoRequestDto) {
+        return todoService.addTask(todoRequestDto);
+    }
+
+    @GetMapping("/{id}")
+    public TodoResponseDto getTaskById(@PathVariable String id) {
+        return todoService.getTaskById(id);
     }
 
     @PutMapping("/{id}")
-    public Todo updateTask(@PathVariable String id, @RequestBody Todo todo) {
-        return todoService.updateTask(id, todo);
+    public TodoResponseDto updateTask(@PathVariable String id, @RequestBody TodoRequestDto todoRequestDto) {
+        return todoService.updateTask(id, todoRequestDto);
     }
 
     @DeleteMapping("/{id}")

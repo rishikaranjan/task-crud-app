@@ -9,11 +9,55 @@ function App() {
   const [completed, setCompleted] = useState(false);
   const [editId, setEditId] = useState(null);
 
-  const API_URL = "http://localhost:8080/api/tasks";
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("admin123");
+  const [token, setToken] = useState(localStorage.getItem("token") || "");
 
-  const fetchTasks = async () => {
+  const API_URL = "http://localhost:8080/api/tasks";
+  const LOGIN_URL = "http://localhost:8080/api/auth/login";
+
+  const authHeaders = token
+    ? {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    : {};
+
+  const login = async (e) => {
+    e.preventDefault();
+
     try {
-      const response = await axios.get(API_URL);
+      const response = await axios.post(LOGIN_URL, {
+        username,
+        password,
+      });
+
+      const jwt = response.data.token;
+      setToken(jwt);
+      localStorage.setItem("token", jwt);
+      fetchTasks(jwt);
+    } catch (error) {
+      console.error("Login failed:", error);
+      alert("Login failed");
+    }
+  };
+
+  const logout = () => {
+    setToken("");
+    localStorage.removeItem("token");
+    setTasks([]);
+  };
+
+  const fetchTasks = async (currentToken = token) => {
+    if (!currentToken) return;
+
+    try {
+      const response = await axios.get(API_URL, {
+        headers: {
+          Authorization: `Bearer ${currentToken}`,
+        },
+      });
       setTasks(response.data);
     } catch (error) {
       console.error("Error fetching tasks:", error);
@@ -21,8 +65,10 @@ function App() {
   };
 
   useEffect(() => {
-    fetchTasks();
-  }, []);
+    if (token) {
+      fetchTasks(token);
+    }
+  }, [token]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,10 +81,10 @@ function App() {
 
     try {
       if (editId) {
-        await axios.put(`${API_URL}/${editId}`, taskData);
+        await axios.put(`${API_URL}/${editId}`, taskData, authHeaders);
         setEditId(null);
       } else {
-        await axios.post(API_URL, taskData);
+        await axios.post(API_URL, taskData, authHeaders);
       }
 
       setTitle("");
@@ -47,6 +93,7 @@ function App() {
       fetchTasks();
     } catch (error) {
       console.error("Error saving task:", error);
+      alert("Saving task failed");
     }
   };
 
@@ -59,16 +106,48 @@ function App() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`${API_URL}/${id}`);
+      await axios.delete(`${API_URL}/${id}`, authHeaders);
       fetchTasks();
     } catch (error) {
       console.error("Error deleting task:", error);
+      alert("Delete failed");
     }
   };
+
+  if (!token) {
+    return (
+      <div className="container">
+        <h1>Login</h1>
+        <form onSubmit={login} className="task-form">
+          <input
+            type="text"
+            placeholder="Enter username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+          />
+
+          <input
+            type="password"
+            placeholder="Enter password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+
+          <button type="submit">Login</button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="container">
       <h1>To-Do CRUD App</h1>
+
+      <button onClick={logout} className="delete-btn" style={{ marginBottom: "20px" }}>
+        Logout
+      </button>
 
       <form onSubmit={handleSubmit} className="task-form">
         <input
